@@ -1,0 +1,14 @@
+,before,after
+rows,375.0,375.0
+columns,38.0,39.0
+missing_cells,810.0,0.0
+completeness_pct,94.32,97.81
+rows_with_any_missing,375.0,320.0
+exact_duplicate_rows,0.0,0.0
+duplicates_ignoring_timestamp,0.0,0.0
+out_of_range_values,0.0,0.0
+invalid_category_values,0.0,0.0
+reason_label_variants,40.0,27.0
+reason_label_variants_after_order_normalisation,27.0,27.0
+timestamp_missing,320.0,320.0
+completeness_pct_excl_timestamp,96.47,100.0

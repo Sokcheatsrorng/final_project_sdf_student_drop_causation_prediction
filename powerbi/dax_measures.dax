@@ -1,0 +1,51 @@
+// ======================================================================
+// dax_measures.dax  |  Student Dropout Risk – Power BI measures
+// Model (star schema): fact_survey_response (1 row = 1 response) with dimensions
+//   dim_gender, dim_study_year, dim_origin, dim_funding_source, dim_living, dim_transport,
+//   dim_study_style, dim_risk_status, dim_date   (all 1 → *, single direction dim → fact)
+//   fact_dropout_reason[response_key] * → 1 fact_survey_response[response_key]
+//   fact_dropout_reason[reason_key]   * → 1 dim_dropout_reason[reason_key]
+// Create a "_Measures" table (Enter Data → blank) and paste these in.
+// ======================================================================
+
+Total Responses      = COUNTROWS ( fact_survey_response )
+At Risk Count        = CALCULATE ( COUNTROWS ( fact_survey_response ), fact_survey_response[dropout_risk] = 1 )
+At Risk %            = DIVIDE ( [At Risk Count], [Total Responses] )
+Overall At Risk %    = CALCULATE ( [At Risk %], REMOVEFILTERS () )
+Risk Gap vs Overall  = [At Risk %] - [Overall At Risk %]
+
+Avg Money Stress          = AVERAGE ( fact_survey_response[money_stress] )
+Avg Workload Stress       = AVERAGE ( fact_survey_response[workload_stress] )
+Avg Stress Index          = AVERAGE ( fact_survey_response[stress_index] )
+Avg Support Index         = AVERAGE ( fact_survey_response[support_index] )
+Avg Completion Confidence = AVERAGE ( fact_survey_response[completion_confidence] )
+Avg Failed Courses Code   = AVERAGE ( fact_survey_response[failed_courses_code] )
+
+High Stress Share =
+DIVIDE ( CALCULATE ( COUNTROWS ( fact_survey_response ), fact_survey_response[stress_index] >= 3.5 ), [Total Responses] )
+
+// ---- reasons (uses the bridge fact) ----
+Reason Mentions = COUNTROWS ( fact_dropout_reason )
+Reason Share    = DIVIDE ( [Reason Mentions], CALCULATE ( [Reason Mentions], REMOVEFILTERS ( dim_dropout_reason ) ) )
+Top Reason =
+VAR t = TOPN ( 1, ALL ( dim_dropout_reason[reason] ), [Reason Mentions], DESC )
+RETURN MAXX ( t, dim_dropout_reason[reason] )
+
+// ---- ranking ----
+Funding Risk Rank = RANKX ( ALL ( dim_funding_source[funding_source] ), [At Risk %], , DESC, Dense )
+
+// ---- cohort "year-over-year" (study year n vs n-1; real dates are mostly missing) ----
+Prev Study Year At Risk % =
+VAR cur = MAX ( dim_study_year[study_year_order] )
+RETURN CALCULATE ( [At Risk %], REMOVEFILTERS ( dim_study_year ), dim_study_year[study_year_order] = cur - 1 )
+Cohort YoY Change (pts) =
+IF ( ISBLANK ( [Prev Study Year At Risk %] ), BLANK (), ( [At Risk %] - [Prev Study Year At Risk %] ) * 100 )
+
+// ---- time intelligence (needs dim_date marked as Date table; only 55 rows have dates, so treat as demo) ----
+At Risk % Prev Month = CALCULATE ( [At Risk %], DATEADD ( dim_date[full_date], -1, MONTH ) )
+At Risk % MoM (pts)  = IF ( ISBLANK ( [At Risk % Prev Month] ), BLANK (), ( [At Risk %] - [At Risk % Prev Month] ) * 100 )
+At Risk % Prev Year  = CALCULATE ( [At Risk %], SAMEPERIODLASTYEAR ( dim_date[full_date] ) )
+
+// ---- conditional-format helpers ----
+Risk Colour = SWITCH ( TRUE (), [At Risk %] >= 0.5, "#C00000", [At Risk %] >= 0.4, "#ED7D31", "#548235" )
+KPI Title   = "At-risk: " & FORMAT ( [At Risk %], "0.0%" ) & "  (" & [At Risk Count] & " of " & [Total Responses] & ")"

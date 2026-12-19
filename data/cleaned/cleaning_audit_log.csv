@@ -1,0 +1,16 @@
+step,dimension,columns,defect,rule,rows_affected
+1,Uniqueness,all,No surrogate key; need to prove no duplicate respondents,"Add response_id=1..N; df.drop(columns=['response_id','timestamp']).duplicated().sum() -> 0 duplicates; none removed",0
+2,Consistency,"gender, study_year, origin, study_style, funding_source, living, transport, dropout_reason",Possible leading/trailing/double spaces in text answers,"str.strip().str.replace(r'\s+',' ')  (Excel: =TRIM(CLEAN(cell)))",0
+3,Consistency,dropout_reason,"Same multi-answer stored in different order (e.g. ""Money, Work"" vs ""Work, Money""): 40 labels","', '.join(sorted(tokens)) -> 27 labels",38
+4,Validity,all coded / Likert / binary / categorical columns,Values outside allowed range or domain,"Assertion: Likert 1-5, codes within their option range, flags in {0,1}, categories in allowed list -> 0 violations found",0
+5a,Accuracy,"dropout_risk, dropout_thoughts_code",Check derived target agrees with source question,dropout_risk == (dropout_thoughts_code>=2) -> verified; mismatches = 0,0
+5b,Accuracy / Completeness,"dropout_risk, dropout_thoughts_code, reason_without_dropout_thoughts","Target missing but respondent answered ""Not applicable"" to dropout reason","IF(dropout_reason='Not applicable' AND risk blank) -> risk=0, thoughts_code=1, reason_without=1 (rule holds for 99.5% of answered rows)",4
+5c,Accuracy,"dropout_risk, dropout_reason","Respondent at risk (1) yet says reason is ""Not applicable""","contradiction_flag=1 (record kept, flagged, excluded from reason analysis only)",1
+6,Completeness,dropout_reason + reason_* flags,Reason blank for respondents with no dropout thoughts (question skipped logically),"IF(reason blank AND dropout_risk=0) -> 'Not applicable', reason flags=0, reason_without_dropout_thoughts=1",13
+7,Completeness,dropout_reason + reason_* flags,At-risk respondents who skipped the reason question (cannot be inferred),dropout_reason='Not answered'; flags=0; reason_not_answered=1 so analyses can exclude them,2
+8,Completeness / Timeliness,"timestamp, commute_min_code, parent_education_code","Rows 1-55 are the only rows with a timestamp AND the only rows missing commute/parent-education (questions apparently not on the first form version). Missing by design, not at random",early_batch_flag = timestamp present; *_imputed flag columns created before imputing with the column mode,55
+9,Completeness,"gender, study_year, origin, study_style, funding_source, living, transport",Blank categorical answers,"fillna('Unknown')  (Excel: =IF(TRIM(A2)="""",""Unknown"",A2))",69
+10,Completeness,"money_stress, family_support, family_duties, teacher_support, workload_stress, completion_confidence",Blank 1-5 Likert answers,fillna(column median),62
+11,Completeness,ordinal *_code columns,Blank ordinal-coded answers (incl. 55 structural blanks),fillna(column mode) - flagged where structural,227
+12,Timeliness,timestamp,Collection window 29 Nov 2026 to 02 Dec 2026; 320 of 375 timestamps missing,Timestamp kept as NaT (NOT invented); response_date/hour derived only where present; all present timestamps <= extraction date,320
+13,Consistency,dtypes + derived,Float codes after imputation; analytical features needed,"astype(int); stress_index=mean(money,workload,family_duties); support_index=mean(family,teacher); risk_label; study_year_order; reason_count",375

@@ -1,0 +1,6 @@
+test,hypotheses,statistic,p_value,decision
+T1 t-test money_stress (at-risk vs not),H0: mean money_stress equal | H1: differ,7.417,9.56e-13,Reject H0
+T2 t-test completion_confidence,H0: equal | H1: at-risk lower,-15.102,2.47e-37,Reject H0
+T3 ANOVA money_stress ~ funding_source,H0: all 4 group means equal | H1: at least one differs,F=7.013,0.000135,Reject H0
+T4 Chi-square funding_source x dropout_risk,H0: independent | H1: associated,chi2=8.405 (df=3),0.0383,Reject H0
+T5 Chi-square origin x dropout_risk,H0: independent | H1: associated,chi2=1.118 (df=2),0.572,Fail to reject H0
