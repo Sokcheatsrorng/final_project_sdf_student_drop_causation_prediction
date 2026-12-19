@@ -9,7 +9,6 @@ This capstone project explores why students consider dropping out of their major
 - `data/sdf_dropout.db` is the SQLite database with normalized and star schemas.
 - `notebooks/` contains the cleaning, exploratory analysis, regression, and machine learning notebooks.
 - `sql/` contains the database schemas, window function queries, and database build script.
-- `excel/` contains the project workbook and its build script.
 - `powerbi/` contains the star schema exports, measures, and Power BI setup notes.
 - `docs/` contains project findings, query results, and figures.
 
@@ -28,8 +27,4 @@ python sql/build_database.py
 python excel/build_workbook.py
 ```
 
-## Remaining manual work
-
-- Build and publish the Power BI `.pbix` file using `powerbi/POWER_BI_STEPS.md`.
-- Fill in the code meanings in the workbook's `8_Data_Dictionary` tab.
-- Push the project folder to GitHub.
+# Author by Sokcheat Srorng
